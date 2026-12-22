@@ -2,6 +2,8 @@
 
 A retired page sold a **pair** of brass lamps. Its proposed replacement returns HTTP 200 and matches the family SKU and finish. It sells **one** lamp. What evidence would make you change the mapping?
 
+**[Read the five-link review](REVIEW.md)** · Each old and new offer links to its original catalog line. A store owner can see what to keep, what to change and what to ask before launch.
+
 This is a runnable, synthetic case for [Knolo #294, Lane 3](https://github.com/HiveForensics-AI/knolo-core/issues/294). The replay runs two searches against one pinned image through a local MCP process. Both searches earn valid receipts. Only one gives a reviewer enough information to spot the pack-size error.
 
 ## Run it
@@ -12,6 +14,7 @@ Use Node 22+ and npm. Tested on Node 25.9.0. Installation fetches locked package
 npm ci --ignore-scripts --no-audit --no-fund
 node replay.mjs
 node invariants.mjs
+node --test coverage.test.mjs
 ```
 
 | Search | Returned evidence | Proposed route | Review result |
@@ -23,7 +26,13 @@ node invariants.mjs
 | Hazel lamp | 2 chunks | moss → 16 | HOLD · unknown selling unit |
 | Hazel lamp | 2 chunks | snow → 11 | HOLD · missing finish |
 
-The program checks a corrected brass mapping too. It repeats the decisions in reverse retrieval order, increments each receipt's hit count in a disposable copy and requires verification and citation to fail on the altered copy. A failed citation must emit zero bytes on stdout. Each run leaves one local audit folder for inspection. Never publish the raw audit folder.
+The replay also checks the corrected brass link and repeats the decisions in reverse retrieval order. It changes each receipt's hit count in a disposable copy and requires verification and citation to fail. A failed citation must emit zero bytes on stdout. Every run leaves one local audit folder. Keep this raw folder private.
+
+## Why check the files again?
+
+A valid search can omit a catalog. Even a returned record can be a short excerpt. The [coverage check](coverage.mjs) reads each unique object in full with `knolo_get` at the pinned version, independently of the search range. It checks the search, read and local snapshot against each other, including the byte count, text and source label. It never opens a path supplied by a search result.
+
+With only the new file, all five decisions stay on hold. With both, the [report](review.mjs) compares the quantities, links the evidence and asks for a decision where needed. The replay regenerates this table in memory and fails if the checked-in review differs. Use `node replay.mjs --write-review` to update the table after an intentional change.
 
 ## Inspect without running the decision code
 
@@ -46,7 +55,7 @@ stateRoot  sha256-ace3433363f2e542e8de496ae25e0c630d4a5fa4869721d241036d678308a7
 
 [Replay](replay.mjs) mounts the image read-only through @knolo/mcp 0.2.4. It exports caller-redacted receipts with @knolo/cli 6.2.11, verifies both fresh and supplied bundles, compares the retrieved object IDs and ranges to the receipts and checks the saved verification and citation outputs. Fresh receipt IDs and bundle hashes will differ. Query text remains visible. Use only fictional inputs here.
 
-[Decision logic](decide.mjs) reads the live excerpts. A receipt attests to retrieval integrity. It does not certify the inventory, the decision code, the completeness of a remote catalog or an answer. The sample assumes two complete, short records and exact identifiers. Production systems need coverage checks, valid dates and independent review. No redirects are applied.
+[Decision logic](decide.mjs) reads the live excerpts. A receipt attests to retrieval integrity. The separate coverage check only applies to these two short, single-record files. Neither check certifies a real merchant's inventory, the completeness of a remote catalog, or the decision itself. Multi-record catalogs need a reliable list of expected records, dates and review by the store. No redirects are applied.
 
 ## License and authorship
 
